@@ -5,6 +5,13 @@
   "compatibility_date": "2026-11-19",
   "assets": {
     "directory": ".",
-    "binding": "ASSETS"
-  }
+    "binding": "ASSETS",
+    "run_worker_first": true
+  },
+  "kv_namespaces": [
+    {
+      "binding": "SITE_STATUS",
+      "id": "0cd8607e97584f72858eb7672f686d1e"
+    }
+  ]
 }
