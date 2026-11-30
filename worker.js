@@ -12,6 +12,7 @@
 // formato de Pages Functions.
 const DOMAIN_TO_FOLDER = {
   "kassandrastefanye.com.br": "/kassandra",
+  "essenciaterapia.com.br": "/priscila-lopes",
 };
 
 // Pausa de site por inadimplência: a chave SITE_STATUS["<dominio>"] no KV
