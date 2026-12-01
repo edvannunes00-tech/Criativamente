@@ -17,12 +17,6 @@
     { codigo:"JPY", label:"JPY — Iene japonês" },
     { codigo:"CHF", label:"CHF — Franco suíço" },
   ];
-  // Pedido do dono: deixar só 2 estilos (Elegante e Manuscrita).
-  const FONTES_ASSINATURA = [
-    { id:"vibes", label:"Elegante", fonte:"'Great Vibes', cursive" },
-    { id:"manuscrita", label:"Manuscrita", fonte:"'Caveat', cursive" },
-  ];
-
   function uid(){ return Math.random().toString(36).slice(2) + Date.now().toString(36); }
   function escapeHtml(v){ return String(v).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;"); }
   function formatarMoeda(valorNumerico, codigoMoeda){
@@ -216,7 +210,7 @@
       <label>Nome completo</label>
       <input type="text" data-campo="nome" value="${escapeHtml(dados.nome)}" placeholder="Nome completo">
       <button type="button" class="btn btn-secundario" data-assinar style="${dados.nome.trim() ? "" : "opacity:.45;pointer-events:none;"}">${dados.assinatura ? "Alterar assinatura" : "Assinar"}</button>
-      ${dados.assinatura ? `<div class="prev-assinatura"><img src="${dados.assinatura.dataUrl}" alt="Assinatura"><span class="legenda">${dados.assinatura.tipo === "gerada" ? "Assinatura gerada a partir do nome" : "Assinatura manuscrita"}</span></div>` : ""}
+      ${dados.assinatura ? `<div class="prev-assinatura"><img src="${dados.assinatura.dataUrl}" alt="Assinatura"><span class="legenda">Assinatura manuscrita</span></div>` : ""}
     `;
     el.querySelector('input[data-campo="nome"]').addEventListener("input", (e) => {
       dados.nome = e.target.value;
@@ -253,7 +247,7 @@
     assinaturaContexto = chave;
     document.getElementById("assinatura-titulo").textContent = "Assinatura — " + titulo;
     document.getElementById("overlay-assinatura").classList.remove("hidden");
-    renderEscolhaModoAssinatura();
+    renderAssinaturaManual();
   }
   function fecharAssinatura(){
     document.getElementById("overlay-assinatura").classList.add("hidden");
@@ -277,17 +271,6 @@
     el.style.opacity = "1";
     clearTimeout(toastTimeout);
     toastTimeout = setTimeout(() => { el.style.opacity = "0"; }, 2200);
-  }
-
-  function renderEscolhaModoAssinatura(){
-    document.getElementById("assinatura-corpo").innerHTML = `
-      <div class="modo-escolha">
-        <button type="button" class="btn btn-primario" id="btn-modo-manual">Assinar manualmente</button>
-        <button type="button" class="btn btn-secundario" id="btn-modo-gerada">Gerar a partir do nome</button>
-      </div>`;
-    document.getElementById("assinatura-rodape").innerHTML = "";
-    document.getElementById("btn-modo-manual").addEventListener("click", renderAssinaturaManual);
-    document.getElementById("btn-modo-gerada").addEventListener("click", renderAssinaturaGerada);
   }
 
   function renderAssinaturaManual(){
@@ -358,51 +341,6 @@
       if (desenhoVazio) { alert("Desenhe a assinatura antes de confirmar."); return; }
       const chave = assinaturaContexto; // capturado antes de fecharAssinatura() zerar a variável
       estado[chave].assinatura = { tipo: "manual", dataUrl: canvas.toDataURL("image/png") };
-      fecharAssinatura();
-      renderBlocoPessoa(chave, chave === "responsavel" ? "Servo de contas" : "Conferente");
-      atualizarBotaoFinalizar();
-      mostrarToast("Assinatura de " + estado[chave].nome + " salva.");
-    });
-  }
-
-  function renderAssinaturaGerada(){
-    const nome = estado[assinaturaContexto].nome.trim();
-    let escolhida = FONTES_ASSINATURA[0].id;
-    const render = () => {
-      document.getElementById("assinatura-corpo").innerHTML = `
-        <p style="color:var(--cinza-texto);font-size:13.5px;margin:0 0 14px;">Escolha o estilo da assinatura gerada a partir do nome informado:</p>
-        <div class="opcoes-fonte">
-          ${FONTES_ASSINATURA.map((f) => `<div class="opcao-fonte${f.id === escolhida ? " selecionada" : ""}" data-fonte="${f.id}"><div class="amostra" style="font-family:${f.fonte};">${escapeHtml(nome)}</div><div style="font-size:11.5px;color:var(--cinza-texto);margin-top:6px;">${f.label}</div></div>`).join("")}
-        </div>`;
-      document.getElementById("assinatura-corpo").querySelectorAll("[data-fonte]").forEach((el) => {
-        el.addEventListener("click", () => { escolhida = el.dataset.fonte; render(); });
-      });
-    };
-    render();
-    document.getElementById("assinatura-rodape").innerHTML = `<button type="button" class="btn btn-primario" id="btn-confirmar-gerada" style="width:100%;">Confirmar</button>`;
-    document.getElementById("btn-confirmar-gerada").addEventListener("click", () => {
-      const fonteObj = FONTES_ASSINATURA.find((f) => f.id === escolhida);
-      // Bug corrigido: o canvas antigo era 700x220 fixo pra uma fonte de 64px,
-      // sobrando muito espaço vazio em volta do texto - como o recibo final
-      // escala a assinatura pela ALTURA (alvoH), aquele vazio fazia a assinatura
-      // sair minúscula. Agora a tela é ajustada bem perto do tamanho real do
-      // texto (medido com measureText), então a altura do PNG já é quase só
-      // a assinatura em si.
-      const medicao = document.createElement("canvas").getContext("2d");
-      const tamanhoFonte = 70;
-      medicao.font = `${tamanhoFonte}px ${fonteObj.fonte}`;
-      const largura = Math.max(320, Math.min(900, Math.ceil(medicao.measureText(nome).width) + 90));
-      const c = document.createElement("canvas");
-      c.width = largura; c.height = 130;
-      const ctx = c.getContext("2d");
-      // Fundo transparente (sem fillRect branco) - evita cobrir qualquer coisa
-      // desenhada por baixo no recibo final se as duas imagens ficarem próximas.
-      ctx.fillStyle = "#111";
-      ctx.font = `${tamanhoFonte}px ${fonteObj.fonte}`;
-      ctx.textAlign = "center"; ctx.textBaseline = "middle";
-      ctx.fillText(nome, c.width / 2, c.height / 2);
-      const chave = assinaturaContexto; // capturado antes de fecharAssinatura() zerar a variável
-      estado[chave].assinatura = { tipo: "gerada", dataUrl: c.toDataURL("image/png") };
       fecharAssinatura();
       renderBlocoPessoa(chave, chave === "responsavel" ? "Servo de contas" : "Conferente");
       atualizarBotaoFinalizar();
@@ -522,10 +460,6 @@
       ctx.fillText(dados.nome || "—", x + largura / 2, linhaY + 22);
       ctx.font = "italic 12px Inter, Arial, sans-serif"; ctx.fillStyle = "#757575";
       ctx.fillText(legenda, x + largura / 2, linhaY + 41);
-      if (dados.assinatura && dados.assinatura.tipo === "gerada") {
-        ctx.font = "italic 10px Inter, Arial, sans-serif";
-        ctx.fillText("(assinatura gerada digitalmente a partir do nome)", x + largura / 2, linhaY + 57);
-      }
       ctx.textAlign = "left";
     }
     const larguraBloco = (DIR - ESQ - 40) / 2;
