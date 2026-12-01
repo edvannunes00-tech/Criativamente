@@ -1,0 +1,222 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ContasSR — Contas Salão do Reino</title>
+<meta name="description" content="Preenchimento e compartilhamento digital do recibo de contagem de donativos, sem login e sem armazenar dados em servidor.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Great+Vibes&family=Caveat:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap">
+<style>
+  :root{
+    --azul:#4A6DA7; --azul-claro:#9FB9E3; --branco:#FFFFFF; --cinza-claro:#F5F5F5;
+    --cinza-texto:#757575; --grafite:#333333; --borda:#E2E5EA; --erro:#B3261E; --ok:#1E7A3C;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;background:var(--cinza-claro);color:var(--grafite);font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;-webkit-font-smoothing:antialiased;}
+  button,input,select,textarea{font-family:inherit;font-size:16px;}
+  h1,h2,h3{font-family:Inter,sans-serif;margin:0;}
+  .hidden{display:none !important;}
+  a{color:var(--azul);}
+
+  .topo{background:var(--branco);border-bottom:1px solid var(--borda);padding:14px 16px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:20;}
+  .marca{display:flex;align-items:center;gap:10px;}
+  .marca-icone{width:34px;height:34px;border-radius:7px;background:var(--azul);display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+  .marca-icone svg{width:20px;height:20px;}
+  .marca-texto{line-height:1.15;}
+  .marca-texto strong{display:block;font-size:17px;color:var(--grafite);}
+  .marca-texto small{display:block;font-size:10px;letter-spacing:.05em;color:var(--cinza-texto);font-weight:600;}
+  .btn-engrenagem{background:none;border:none;color:var(--cinza-texto);cursor:pointer;padding:8px;line-height:1;font-size:20px;}
+  .btn-engrenagem:hover{color:var(--azul);}
+
+  main{max-width:560px;margin:0 auto;padding:20px 16px 56px;}
+
+  .cartao{background:var(--branco);border:1px solid var(--borda);border-radius:12px;padding:20px 18px;margin-bottom:16px;}
+  .inicio-titulo{font-size:26px;font-weight:700;text-align:center;margin:18px 0 4px;}
+  .inicio-subtitulo{text-align:center;color:var(--azul);font-weight:600;font-size:14px;margin:0 0 14px;letter-spacing:.02em;}
+  .inicio-descricao{text-align:center;color:var(--cinza-texto);font-size:14.5px;line-height:1.6;margin:0 0 26px;}
+
+  .btn{display:block;width:100%;border:none;border-radius:9px;padding:15px 18px;font-weight:700;font-size:15px;cursor:pointer;text-align:center;}
+  .btn-primario{background:var(--azul);color:var(--branco);}
+  .btn-primario:disabled{opacity:.45;cursor:not-allowed;}
+  .btn-secundario{background:var(--branco);border:1.5px solid var(--azul);color:var(--azul);}
+  .btn-fantasma{background:none;border:none;color:var(--cinza-texto);text-decoration:underline;font-size:13.5px;font-weight:500;padding:6px;cursor:pointer;}
+  .btn-perigo{color:var(--erro);}
+  .linha-botoes{display:flex;flex-direction:column;gap:10px;}
+
+  label{display:block;font-size:12.5px;font-weight:600;color:var(--cinza-texto);text-transform:uppercase;letter-spacing:.03em;margin-bottom:6px;}
+  input[type="text"],input[type="email"],input[type="number"],select{
+    width:100%;border:1.5px solid var(--borda);border-radius:8px;padding:12px 13px;color:var(--grafite);background:var(--branco);margin-bottom:14px;}
+  input:focus,select:focus{outline:none;border-color:var(--azul);}
+  .campo-valor{display:flex;align-items:center;gap:8px;margin-bottom:10px;}
+  .campo-valor input{margin-bottom:0;}
+  .campo-valor .rotulo-cat{flex:1;font-size:14.5px;}
+  .campo-valor input[data-valor]{width:130px;text-align:right;flex-shrink:0;}
+  .campo-valor .remover-cat{background:none;border:none;color:var(--erro);font-size:18px;cursor:pointer;padding:4px 6px;flex-shrink:0;}
+  .cat-descricao{width:100%;margin-bottom:6px;}
+
+  h2.secao{font-size:15px;margin:0 0 14px;padding-bottom:10px;border-bottom:1px solid var(--borda);}
+  .total-linha{display:flex;justify-content:space-between;align-items:center;font-size:17px;font-weight:700;padding-top:12px;margin-top:4px;border-top:2px solid var(--grafite);}
+
+  .bloco-pessoa{border:1px dashed var(--borda);border-radius:10px;padding:14px;margin-bottom:14px;}
+  .bloco-pessoa.ok{border-color:var(--ok);border-style:solid;background:#F3FAF5;}
+  .bloco-pessoa-topo{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;}
+  .bloco-pessoa-topo h3{font-size:14.5px;}
+  .selo-ok{color:var(--ok);font-size:12.5px;font-weight:700;}
+  .prev-assinatura{display:flex;align-items:center;gap:10px;margin-top:8px;}
+  .prev-assinatura img{height:46px;border:1px solid var(--borda);border-radius:6px;background:#fff;}
+  .prev-assinatura .legenda{font-size:11.5px;color:var(--cinza-texto);}
+
+  .overlay{position:fixed;inset:0;background:rgba(20,20,20,.55);display:flex;align-items:flex-end;justify-content:center;z-index:50;padding:0;}
+  @media (min-width:620px){.overlay{align-items:center;}}
+  .overlay-cartao{background:var(--branco);border-radius:14px 14px 0 0;max-width:460px;width:100%;max-height:92vh;overflow-y:auto;padding:22px 20px calc(22px + env(safe-area-inset-bottom));}
+  @media (min-width:620px){.overlay-cartao{border-radius:14px;}}
+  .overlay-topo{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;}
+  .overlay-topo h2{font-size:17px;}
+  .fechar-x{background:none;border:none;font-size:22px;color:var(--cinza-texto);cursor:pointer;line-height:1;padding:2px 6px;}
+  .campo-checkbox{display:flex;align-items:center;gap:8px;margin-bottom:16px;}
+  .campo-checkbox input{width:auto;margin:0;}
+  .campo-checkbox label{text-transform:none;font-weight:500;color:var(--grafite);margin:0;font-size:14px;}
+
+  /* Assinatura em tela cheia */
+  .overlay-full{position:fixed;inset:0;background:var(--branco);z-index:60;display:flex;flex-direction:column;}
+  .assinatura-topo{padding:14px 16px;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--borda);}
+  .assinatura-topo h2{font-size:15px;}
+  .assinatura-corpo{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;overflow-y:auto;padding:16px;}
+  .modo-escolha{display:flex;flex-direction:column;gap:12px;max-width:380px;margin:auto;width:100%;}
+  /* Pedido do dono: área de assinatura com proporção fixa (parecida com a caixa
+     da linha no recibo final) em vez de esticar pra tela toda - funciona igual
+     em retrato e paisagem, e a assinatura sai sempre perto da linha-guia. */
+  .assinatura-quadro{width:100%;max-width:640px;}
+  .assinatura-dica{text-align:center;font-size:12px;color:var(--cinza-texto);margin:0 0 8px;}
+  .assinatura-quadro-canvas{position:relative;width:100%;aspect-ratio:3/1;border:2px dashed var(--borda);border-radius:10px;background:#fff;overflow:hidden;}
+  /* Linha-guia é um elemento à parte (nunca entra no PNG exportado, que é só o
+     canvas) - fica a 72% da altura, mesma posição usada pro recorte no recibo. */
+  .assinatura-linha-guia{position:absolute;left:16px;right:16px;top:72%;border-top:1.5px dashed #C9CDD6;pointer-events:none;}
+  #canvas-assinatura{position:absolute;inset:0;width:100%;height:100%;touch-action:none;display:block;}
+  .assinatura-rodape{padding:14px 16px calc(14px + env(safe-area-inset-bottom));display:flex;gap:10px;border-top:1px solid var(--borda);}
+  .assinatura-rodape .btn{margin:0;}
+  .opcoes-fonte{display:flex;flex-direction:column;gap:10px;}
+  .opcao-fonte{border:1.5px solid var(--borda);border-radius:10px;padding:16px;text-align:center;cursor:pointer;background:#fff;}
+  .opcao-fonte.selecionada{border-color:var(--azul);background:#EEF2FA;}
+  .opcao-fonte .amostra{font-size:30px;color:var(--grafite);}
+
+  /* Conclusão */
+  #recibo-preview-wrap{text-align:center;margin-bottom:16px;}
+  #recibo-preview-wrap img{max-width:100%;border:1px solid var(--borda);border-radius:10px;box-shadow:0 2px 10px rgba(0,0,0,.08);}
+  .msg-envio{font-size:13px;margin:10px 0 0;text-align:center;}
+  .msg-envio.ok{color:var(--ok);}
+  .msg-envio.erro{color:var(--erro);}
+
+  .rodape-config{font-size:11.5px;color:var(--cinza-texto);text-align:center;margin-top:8px;line-height:1.6;}
+</style>
+</head>
+<body>
+<header class="topo">
+  <div class="marca">
+    <span class="marca-icone"><svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M4 5c3-1.5 6-1.5 8 0 2-1.5 5-1.5 8 0v14c-3-1.5-6-1.5-8 0-2-1.5-5-1.5-8 0V5Z" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"/><path d="M12 5v14" stroke="#fff" stroke-width="1.6"/></svg></span>
+    <div class="marca-texto"><strong>ContasSR</strong><small>CONTAS SALÃO DO REINO</small></div>
+  </div>
+  <button type="button" class="btn-engrenagem" id="btn-config" aria-label="Configurações">⚙</button>
+</header>
+
+<main>
+  <section id="tela-inicio">
+    <h1 class="inicio-titulo">ContasSR</h1>
+    <p class="inicio-subtitulo">RECIBO DIGITAL DE DONATIVOS</p>
+    <p class="inicio-descricao">Ferramenta para preenchimento e compartilhamento de recibos de contagem de donativos. Sem login, sem cadastro — tudo fica só no seu aparelho.</p>
+    <button type="button" class="btn btn-primario" id="btn-novo-recibo">NOVO RECIBO</button>
+  </section>
+
+  <section id="tela-formulario" class="hidden">
+    <div class="cartao">
+      <h2 class="secao">Dados do recibo</h2>
+      <label for="campo-moeda">Moeda</label>
+      <select id="campo-moeda"></select>
+      <label for="campo-recebido-de">Recebido de</label>
+      <input type="text" id="campo-recebido-de" placeholder="Ex.: Caixa de contribuições da congregação">
+      <div id="lista-categorias"></div>
+      <button type="button" class="btn-fantasma" id="btn-add-categoria" style="margin-top:4px;">+ Adicionar categoria</button>
+      <div class="total-linha"><span>TOTAL</span><span id="total-valor">—</span></div>
+    </div>
+
+    <div class="cartao">
+      <h2 class="secao">Servo de contas</h2>
+      <div id="bloco-responsavel" class="bloco-pessoa"></div>
+      <label for="email-responsavel" style="margin-top:4px;">E-mail do servo de contas (opcional)</label>
+      <input type="email" id="email-responsavel" name="email-servo-contas" autocomplete="email" placeholder="nome@exemplo.com">
+    </div>
+
+    <div class="cartao">
+      <h2 class="secao">Conferente</h2>
+      <div id="bloco-conferente" class="bloco-pessoa"></div>
+      <label for="email-conferente" style="margin-top:4px;">E-mail do conferente (opcional)</label>
+      <input type="email" id="email-conferente" name="email-conferente" autocomplete="email" placeholder="nome@exemplo.com">
+    </div>
+
+    <div class="linha-botoes">
+      <button type="button" class="btn btn-primario" id="btn-finalizar" disabled>Finalizar recibo</button>
+      <button type="button" class="btn-fantasma" id="btn-cancelar-formulario">Cancelar e voltar</button>
+    </div>
+  </section>
+
+  <section id="tela-conclusao" class="hidden">
+    <div class="cartao">
+      <h2 class="secao" style="border:none;text-align:center;">Recibo gerado</h2>
+      <div id="recibo-preview-wrap"></div>
+      <div class="linha-botoes">
+        <button type="button" class="btn btn-secundario" id="btn-visualizar">Visualizar comprovante</button>
+        <button type="button" class="btn btn-primario" id="btn-compartilhar">Compartilhar imagem</button>
+        <button type="button" class="btn btn-secundario" id="btn-enviar-email">Enviar por e-mail</button>
+        <button type="button" class="btn btn-secundario" id="btn-baixar">Baixar PNG</button>
+        <button type="button" class="btn-fantasma" id="btn-novo-apos">Novo recibo</button>
+      </div>
+      <p class="msg-envio hidden" id="msg-envio"></p>
+    </div>
+  </section>
+</main>
+
+<!-- Configurações -->
+<div class="overlay hidden" id="overlay-config">
+  <div class="overlay-cartao">
+    <div class="overlay-topo"><h2>Configurações</h2><button type="button" class="fechar-x" id="fechar-config">×</button></div>
+    <div style="display:flex;justify-content:space-between;align-items:baseline;">
+      <label for="cfg-nome-servo" style="margin:0;">Nome do servo de contas</label>
+      <button type="button" class="btn-fantasma" id="btn-limpar-nome-servo" style="padding:0;">Limpar</button>
+    </div>
+    <input type="text" id="cfg-nome-servo" name="cfg-nome-servo" autocomplete="name" placeholder="Nome completo">
+    <div style="display:flex;justify-content:space-between;align-items:baseline;">
+      <label for="cfg-email-servo" style="margin:0;">E-mail do servo de contas</label>
+      <button type="button" class="btn-fantasma" id="btn-limpar-email-servo" style="padding:0;">Limpar</button>
+    </div>
+    <input type="email" id="cfg-email-servo" name="cfg-email-servo" autocomplete="email" placeholder="nome@exemplo.com">
+    <div style="display:flex;justify-content:space-between;align-items:baseline;">
+      <label for="cfg-email-secretario" style="margin:0;">E-mail do secretário</label>
+      <button type="button" class="btn-fantasma" id="btn-limpar-email-secretario" style="padding:0;">Limpar</button>
+    </div>
+    <input type="email" id="cfg-email-secretario" name="cfg-email-secretario" autocomplete="email" placeholder="nome@exemplo.com">
+    <p style="font-size:12px;color:var(--cinza-texto);margin:-10px 0 16px;line-height:1.5;">A via digital do recibo é enviada ao servo de contas e ao secretário, conforme o próprio formulário pede. Esses dois e-mails já vêm preenchidos nos próximos recibos.</p>
+    <div class="campo-checkbox">
+      <input type="checkbox" id="cfg-lembrar-emails">
+      <label for="cfg-lembrar-emails">Lembrar também o e-mail do conferente</label>
+    </div>
+    <label for="cfg-moeda-padrao">Moeda padrão</label>
+    <select id="cfg-moeda-padrao"></select>
+    <div class="linha-botoes">
+      <button type="button" class="btn btn-primario" id="btn-salvar-config">Salvar</button>
+      <button type="button" class="btn-fantasma btn-perigo" id="btn-limpar-config">Apagar preferências salvas neste aparelho</button>
+    </div>
+    <p class="rodape-config">As preferências ficam só neste navegador/aparelho (localStorage). Nenhum dado é enviado ou guardado em servidor.</p>
+  </div>
+</div>
+
+<!-- Assinatura em tela cheia -->
+<div class="overlay-full hidden" id="overlay-assinatura">
+  <div class="assinatura-topo"><h2 id="assinatura-titulo">Assinatura</h2><button type="button" class="fechar-x" id="fechar-assinatura">×</button></div>
+  <div class="assinatura-corpo" id="assinatura-corpo"></div>
+  <div class="assinatura-rodape" id="assinatura-rodape"></div>
+</div>
+
+<script src="app.js"></script>
+</body>
+</html>
